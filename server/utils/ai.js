@@ -3,7 +3,7 @@ import { createAgent, gemini } from "@inngest/agent-kit"
 const analyzeTicket = async (ticket) => {
   const supportAgent = createAgent({
     model: gemini({
-      model: "gemini-2.0-flash",
+      model: "gemini-3.8-flash",
       apiKey: process.env.GEMINI_API_KEY,
       apiVersion: "v1beta"
     }),
