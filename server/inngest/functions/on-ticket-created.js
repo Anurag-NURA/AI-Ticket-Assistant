@@ -4,7 +4,7 @@ import Ticket from "../../models/ticket.model.js";
 import User from "../../models/user.model.js";
 import { sendMail } from "../../utils/mailer.util.js";
 import { inngest } from "../client.js";
-import analyzeTicket from "../../utils/ai.js";
+import analyzeTicket from "../../utils/open-ai.js";
 
 export const onTicketCreated = inngest.createFunction(
   {
