@@ -12,8 +12,36 @@ import { onUserSignup } from "./inngest/functions/on-signup.js";
 import { onTicketCreated } from "./inngest/functions/on-ticket-created.js";
 
 dotenv.config();
-connectDB(process.env.MONGO_URI);
+
 const app = express();
+
+let dbReady;
+const ensureDB = async () => {
+  if (!dbReady) {
+    if (!process.env.MONGO_URI) {
+      throw new Error("MONGO_URI is not set");
+    }
+    dbReady = connectDB(process.env.MONGO_URI).catch((error) => {
+      dbReady = undefined;
+      throw error;
+    });
+  }
+  return dbReady;
+};
+
+app.use(async (req, res, next) => {
+  try {
+    await ensureDB();
+    next();
+  } catch (error) {
+    console.error("Database connection failed:", error.message);
+    res.status(500).json({
+      success: false,
+      message: "Database connection failed",
+      error: error.message,
+    });
+  }
+});
 
 app.use(cors());
 app.use(cookieParser());
@@ -30,6 +58,15 @@ app.use(
     functions: [onUserSignup, onTicketCreated],
   }),
 );
+
+app.get("/", (req, res) => {
+  res.json({
+    success: true,
+    heading: "Welcome to the Ticketing System API",
+    message: "Explore the various endpoints to manage tickets and users.",
+  });
+});
+
 app.use("/api", (req, res) => {
   res.json({
     success: true,
@@ -38,8 +75,18 @@ app.use("/api", (req, res) => {
   });
 });
 
-app.listen(process.env.PORT, () => {
-  console.log(`Server is running on port ${process.env.PORT}`);
-});
+if (!process.env.VERCEL) {
+  const port = process.env.PORT || 3000;
+  ensureDB()
+    .then(() => {
+      app.listen(port, () => {
+        console.log(`Server is running on port ${port}`);
+      });
+    })
+    .catch((error) => {
+      console.error("Failed to start server:", error.message);
+      process.exit(1);
+    });
+}
 
 export default app;

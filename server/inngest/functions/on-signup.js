@@ -5,8 +5,13 @@ import User from "../../models/user.model.js";
 import { sendMail } from "../../utils/mailer.util.js";
 
 export const onUserSignup = inngest.createFunction(
-  { id: "on-user-signup", retries: 2 },
-  { event: "user/signup" },
+  {
+    id: "on-user-signup",
+    retries: 2,
+    triggers: {
+      event: "user/signup",
+    },
+  },
   async ({ event, step }) => {
     try {
       const { email } = event.data;
@@ -18,7 +23,7 @@ export const onUserSignup = inngest.createFunction(
           throw new NonRetriableError("User does not exist in our database.");
         }
         return userObject;
-      })
+      });
 
       //pipeline 2 - send welcome email
       await step.run("send-welcome-email", async () => {
@@ -33,5 +38,6 @@ export const onUserSignup = inngest.createFunction(
       console.error("❌ Error running step:", error.message);
       return { success: false, error: error.message };
     }
-  }
-)
+  },
+);
+
